@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#05080e">
+<title>AR TAG ARENA — Final Demo</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05080e;color:#fff;font-family:Arial,sans-serif;touch-action:manipulation}
+#app{position:fixed;inset:0;background:#07101a}
+#video,#overlay{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#video{transform:none}#overlay{pointer-events:none}
+#placeholder{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;text-align:center;padding:25px;background:radial-gradient(circle at 50% 40%,#18364a,#07101a 70%)}
+.panel{max-width:300px}.panel h2{font-size:22px;margin:0 0 10px}.panel p{font-size:13px;color:#b8ceda;line-height:1.5}
+button{font-family:inherit;cursor:pointer}
+#start{border:0;border-radius:24px;background:#1bb7dc;color:#00121c;font-weight:900;padding:13px 20px;margin-top:10px}
+.top{position:absolute;z-index:4;top:env(safe-area-inset-top,0);left:0;right:0;padding:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.brand{font-size:13px;font-weight:900;letter-spacing:1px;text-shadow:0 2px 6px #000}.brand span{color:#42eaff}
+.stats{display:flex;gap:7px}.box{background:#06111ddd;border:1px solid #9dd9e55a;border-radius:11px;padding:7px 10px;min-width:68px;text-align:center}
+.box small{display:block;font-size:9px;color:#b5d2dc}.box b{font-size:17px}
+#level{position:absolute;z-index:4;top:72px;left:50%;transform:translateX(-50%);font-size:10px;letter-spacing:1px;background:#06111ddd;border:1px solid #ffffff55;border-radius:20px;padding:7px 12px;white-space:nowrap}
+#aim{position:absolute;z-index:3;left:50%;top:48%;width:34px;height:34px;transform:translate(-50%,-50%);border:1px solid #ffffffd9;border-radius:50%;pointer-events:none}
+#aim:before,#aim:after{content:"";position:absolute;background:#ffffffd9;left:50%;top:50%;transform:translate(-50%,-50%)}
+#aim:before{height:48px;width:1px}#aim:after{width:48px;height:1px}
+#aim .dot{position:absolute;left:50%;top:50%;width:5px;height:5px;transform:translate(-50%,-50%);background:white;border-radius:50%}
+#aim.locked{border-color:#ff304e;box-shadow:0 0 14px #ff304e}#aim.locked:before,#aim.locked:after{background:#ff304e}#aim.locked .dot{background:#ff1e42;box-shadow:0 0 14px #ff1e42;width:8px;height:8px}
+#hint{position:absolute;z-index:4;top:54%;left:50%;transform:translateX(-50%);font-size:10px;color:#fff;background:#000a;padding:6px 10px;border-radius:20px;white-space:nowrap}
+#bottom{position:absolute;z-index:4;bottom:calc(16px + env(safe-area-inset-bottom,0));left:13px;right:13px;display:flex;align-items:flex-end;justify-content:space-between}
+#feed{font-size:11px;line-height:1.5;background:#06111ddd;border:1px solid #ffffff45;border-radius:12px;padding:9px 10px;max-width:57%;backdrop-filter:blur(8px)}
+#tag{width:86px;height:86px;border-radius:50%;border:4px solid #ffffffb0;background:radial-gradient(circle at 35% 30%,#a7faff,#17b7d6 52%,#07516b);color:#00121b;font-weight:1000;font-size:13px;box-shadow:0 0 0 5px #0006,0 0 24px #20dfff66}
+#tag:disabled{filter:grayscale(1);opacity:.45}
+#scope{position:absolute;z-index:4;right:18px;bottom:calc(116px + env(safe-area-inset-bottom,0));border:1px solid #ffffff80;border-radius:50%;width:48px;height:48px;background:#06111ddd;color:white;font-size:10px;font-weight:800}
+#scope.on{background:#14647c}
+#message{position:absolute;z-index:4;left:50%;top:14%;transform:translateX(-50%);font-size:10px;background:#06111ddd;border-radius:20px;padding:7px 12px;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+#toast{position:absolute;z-index:5;top:40%;left:50%;transform:translate(-50%,-10px);opacity:0;background:#073847ef;border:1px solid #6ff2ff;padding:10px 14px;border-radius:20px;font-weight:900;font-size:14px;transition:.16s;white-space:nowrap}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.float{position:absolute;z-index:5;color:#9effff;font-weight:1000;font-size:22px;text-shadow:0 2px 10px #001;pointer-events:none;animation:rise .9s forwards}
+@keyframes rise{to{transform:translateY(-85px);opacity:0}}
+#pulse{position:absolute;z-index:2;left:50%;top:48%;width:22px;height:22px;border:3px solid #8af7ff;border-radius:50%;transform:translate(-50%,-50%) scale(.3);opacity:0;pointer-events:none}
+#pulse.go{animation:pulse .42s ease-out}
+@keyframes pulse{0%{opacity:1;transform:translate(-50%,-50%) scale(.3)}100%{opacity:0;transform:translate(-50%,-50%) scale(5)}}
+#flash{position:absolute;inset:0;z-index:2;pointer-events:none;background:#45eaff35;opacity:0}
+#flash.go{animation:flash .22s}
+@keyframes flash{to{opacity:0}}
+@media (orientation:landscape){#app:after{content:"Rotate your phone upright for this portrait demo.";position:absolute;z-index:10;inset:0;background:#07101a;color:white;display:grid;place-items:center;text-align:center;padding:30px;font-size:18px}}
+</style>
+</head>
+<body>
+<div id="app">
+<video id="video" autoplay muted playsinline></video><canvas id="overlay"></canvas>
+<div id="placeholder"><div class="panel"><h2>AR TAG ARENA</h2><p>Portrait camera demo. Allow camera permission. Keep the person in the center of the screen. The center dot turns red when a person is detected under it.</p><button id="start">START CAMERA</button></div></div>
+<div class="top"><div class="brand">AR <span>TAG ARENA</span></div><div class="stats"><div class="box"><small>YOUR SCORE</small><b id="score">0</b></div><div class="box"><small>VIRTUAL SHIELD</small><b id="shield">100</b></div></div></div>
+<div id="level">LEVEL 1 · 100 POINTS</div><div id="aim"><div class="dot"></div></div><div id="hint">CENTER DOT · SEARCHING</div>
+<div id="message">CAMERA OFF</div><div id="toast">TAG +10</div><div id="pulse"></div><div id="flash"></div>
+<button id="scope">SCOPE</button>
+<div id="bottom"><div id="feed">Camera is off<br>Press START CAMERA</div><button id="tag" disabled>TAG +10</button></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),video=$('video'),canvas=$('overlay'),ctx=canvas.getContext('2d');
+let stream=null,model=null,running=false,score=0,shield=100,centerHuman=false,scoped=false,busy=false,lastPred=[],lastTag=0;
+function setMessage(s){$('message').textContent=s}
+function resize(){const r=$('app').getBoundingClientRect();canvas.width=Math.round(r.width*devicePixelRatio);canvas.height=Math.round(r.height*devicePixelRatio)}
+addEventListener('resize',resize);
+function level(){let lv=score>=400?4:score>=250?3:score>=100?2:1;let goal=[0,100,250,400][lv-1];$('level').textContent='LEVEL '+lv+' · '+goal+' POINTS';}
+async function start(){
+ try{
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw Error('Camera needs HTTPS. Open the uploaded HTML on GitHub Pages in Chrome.');
+  $('start').disabled=true;setMessage('REQUESTING CAMERA…');
+  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
+  video.srcObject=stream;await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=reject;setTimeout(()=>reject(Error('Camera did not start. Check browser permission.')),10000)});await video.play();
+  resize();$('placeholder').style.display='none';setMessage('LOADING HUMAN DETECTION…');
+  if(!window.tf||!window.cocoSsd)throw Error('Detection library did not load. Check internet and reload.');
+  await tf.ready();model=await cocoSsd.load({base:'lite_mobilenet_v2'});
+  running=true;setMessage('HUMAN DETECTION READY');$('feed').innerHTML='Camera active<br>Place a person in the center';$('start').textContent='CAMERA ON';loop();
+ }catch(e){setMessage(e.message||'Could not start camera');$('feed').textContent='Check camera permission and internet, then reload.';$('start').disabled=false;}
+}
+function mapBox(b){
+ const vw=video.videoWidth,vh=video.videoHeight,cw=canvas.width,ch=canvas.height;
+ const scale=Math.max(cw/vw,ch/vh),dw=vw*scale,dh=vh*scale,ox=(cw-dw)/2,oy=(ch-dh)/2;
+ return {x:ox+b[0]*scale,y:oy+b[1]*scale,w:b[2]*scale,h:b[3]*scale};
+}
+async function loop(){
+ if(!running||busy)return;
+ busy=true;
+ try{
+  if(video.readyState>=2){
+   const preds=await model.detect(video);
+   const people=preds.filter(p=>p.class==='person'&&p.score>.48);
+   const cw=canvas.width,ch=canvas.height;ctx.clearRect(0,0,cw,ch);
+   const ax=cw*.5,ay=ch*.48;centerHuman=false;
+   let centerBox=null;
+   for(const p of people){
+    const b=mapBox(p.bbox),inside=ax>=b.x&&ax<=b.x+b.w&&ay>=b.y&&ay<=b.y+b.h;
+    if(inside){centerHuman=true;centerBox=b;}
+    ctx.strokeStyle=inside?'#ff304e':'#39d9ed';ctx.lineWidth=(inside?3:2)*devicePixelRatio;
+    ctx.strokeRect(b.x,b.y,b.w,b.h);
+    if(inside){
+     ctx.fillStyle='#ff304e';ctx.font=`bold ${12*devicePixelRatio}px Arial`;
+     ctx.fillText('PLAYER',Math.max(5,b.x),Math.max(18*devicePixelRatio,b.y-7));
+    }
+   }
+   $('aim').classList.toggle('locked',centerHuman);
+   $('tag').disabled=!centerHuman;
+   $('hint').textContent=centerHuman?'PERSON CENTERED · TAG READY':'CENTER DOT · SEARCHING';
+   $('feed').innerHTML=people.length?people.length+' person(s) detected<br>'+(centerHuman?'Center target ready':'Move center dot onto person'):'No person detected<br>Tag button locked';
+   $('message').textContent=people.length?'HUMAN DETECTION: '+people.length:'SEARCHING FOR PERSON…';
+  }
+ }catch(e){setMessage('Detection paused: '+e.message)}
+ busy=false;
+ if(running)setTimeout(loop,140);
+}
+function floatText(){
+ const el=document.createElement('div');el.className='float';el.textContent='+10';
+ el.style.left='50%';el.style.top='43%';$('app').appendChild(el);setTimeout(()=>el.remove(),950);
+}
+$('start').onclick=start;
+$('tag').onclick=()=>{
+ if(!centerHuman||Date.now()-lastTag<450)return;lastTag=Date.now();
+ score+=10;shield=Math.max(0,shield-10);$('score').textContent=score;$('shield').textContent=shield;level();
+ $('toast').textContent='VIRTUAL TAG +10';$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),600);
+ $('pulse').classList.remove('go');void $('pulse').offsetWidth;$('pulse').classList.add('go');
+ $('flash').classList.remove('go');void $('flash').offsetWidth;$('flash').classList.add('go');floatText();
+ if(shield===0){$('feed').innerHTML='ROUND COMPLETE<br>Virtual shield recharged';setTimeout(()=>{shield=100;$('shield').textContent=100},1000)}
+};
+$('scope').onclick=()=>{scoped=!scoped;$('scope').classList.toggle('on',scoped);$('scope').textContent=scoped?'SCOPE ON':'SCOPE';$('aim').style.transform=scoped?'translate(-50%,-50%) scale(1.4)':'translate(-50%,-50%) scale(1)'};
+</script>
+</body></html>
